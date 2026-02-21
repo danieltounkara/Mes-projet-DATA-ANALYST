@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crédits — FINTRADE SOLUTIONS</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="admin-header">
+      <div class="logo">
+        <div class="logo-icon">◈</div>
+        <div>
+          <h1>FINTRADE SOLUTIONS</h1>
+          <p class="subtitle">Gestion des données</p>
+        </div>
+      </div>
+      <nav class="admin-nav">
+        <a href="index.html">Toutes les tables</a>
+        <a href="clients.html">Clients</a>
+        <a href="ventes.html">Ventes</a>
+        <a href="paiements.html">Paiements</a>
+        <a href="credits.html" class="active">Crédits</a>
+        <a href="../dashboard/index.html" class="dash-link">Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">Table Crédits</h2>
+    <p class="page-desc">Ajoutez ou consultez les crédits : Montant prêté, Taux d'intérêt, Durée, Statut remboursement, Retard.</p>
+
+    <div class="form-card">
+      <h2>Nouveau crédit</h2>
+      <form id="form-credits" class="form-grid">
+        <div class="form-group">
+          <label for="id_client">ID Client</label>
+          <input type="text" id="id_client" name="ID_Client" placeholder="ex. CL00001" required>
+        </div>
+        <div class="form-group">
+          <label for="montant_prete">Montant prêté (FCFA)</label>
+          <input type="number" id="montant_prete" name="Montant_prete" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="taux_interet">Taux d'intérêt (%)</label>
+          <input type="number" id="taux_interet" name="Taux_interet" min="0" max="100" step="0.01" placeholder="ex. 12.5" required>
+        </div>
+        <div class="form-group">
+          <label for="duree_mois">Durée (mois)</label>
+          <input type="number" id="duree_mois" name="Duree_mois" min="1" max="120" step="1" placeholder="ex. 12" required>
+        </div>
+        <div class="form-group">
+          <label for="statut_remboursement">Statut remboursement</label>
+          <select id="statut_remboursement" name="Statut_remboursement" required>
+            <option value="">— Choisir —</option>
+            <option value="En cours">En cours</option>
+            <option value="Remboursé">Remboursé</option>
+            <option value="En retard">En retard</option>
+            <option value="Défaut">Défaut</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="retard_jours">Retard (jours)</label>
+          <input type="number" id="retard_jours" name="Retard_jours" min="0" step="1" value="0" placeholder="0 si à jour">
+        </div>
+        <div class="form-group">
+          <label for="date_octroi">Date octroi</label>
+          <input type="date" id="date_octroi" name="Date_octroi" required>
+        </div>
+        <div class="form-group full-width btn-row">
+          <button type="submit" class="btn btn-primary">Enregistrer le crédit</button>
+          <button type="button" id="btn-export-credits" class="btn btn-success">Exporter en CSV</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="data-section">
+      <h3>Enregistrements enregistrés (<span id="count-credits">0</span>)</h3>
+      <div class="data-table-wrap">
+        <table class="data-table" id="table-credits">
+          <thead>
+            <tr>
+              <th>ID Client</th>
+              <th>Montant prêté</th>
+              <th>Taux %</th>
+              <th>Durée (mois)</th>
+              <th>Statut</th>
+              <th>Retard (j)</th>
+              <th>Date octroi</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-credits"></tbody>
+        </table>
+      </div>
+      <div id="empty-credits" class="empty-state" style="display:none;">
+        <p>Aucun crédit enregistré.</p>
+        <p>Utilisez le formulaire ci-dessus pour ajouter un crédit.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/forms.js"></script>
+  <script>
+    (function () {
+      const FORM = document.getElementById('form-credits');
+      const TBODY = document.getElementById('tbody-credits');
+      const EMPTY = document.getElementById('empty-credits');
+      const COUNT = document.getElementById('count-credits');
+      const BTN_EXPORT = document.getElementById('btn-export-credits');
+      const COLS = ['ID_Client', 'Montant_prete', 'Taux_interet', 'Duree_mois', 'Statut_remboursement', 'Retard_jours', 'Date_octroi'];
+
+      document.getElementById('date_octroi').value = new Date().toISOString().slice(0, 10);
+
+      function render() {
+        const data = window.FINTRADE_STORAGE.get('credits');
+        COUNT.textContent = data.length;
+        if (!data.length) {
+          TBODY.closest('.data-table-wrap').style.display = 'none';
+          EMPTY.style.display = 'block';
+          return;
+        }
+        EMPTY.style.display = 'none';
+        TBODY.closest('.data-table-wrap').style.display = '';
+        TBODY.innerHTML = data.map((row, i) => `
+          <tr>
+            <td>${escapeHtml(row.ID_Client)}</td>
+            <td>${formatNum(row.Montant_prete)}</td>
+            <td>${row.Taux_interet ?? ''}</td>
+            <td>${row.Duree_mois ?? ''}</td>
+            <td>${escapeHtml(row.Statut_remboursement)}</td>
+            <td>${row.Retard_jours ?? 0}</td>
+            <td>${escapeHtml(row.Date_octroi)}</td>
+            <td>
+              <div class="actions">
+                <button type="button" class="btn btn-danger btn-sm" data-index="${i}">Supprimer</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+        TBODY.querySelectorAll('[data-index]').forEach(btn => {
+          btn.addEventListener('click', function () {
+            if (confirm('Supprimer ce crédit ?')) {
+              window.FINTRADE_STORAGE.remove('credits', parseInt(this.getAttribute('data-index'), 10));
+              render();
+              if (window.showToast) window.showToast('Crédit supprimé.', 'success');
+            }
+          });
+        });
+      }
+
+      FORM.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const row = {
+          ID_Client: FORM.ID_Client.value.trim(),
+          Montant_prete: parseFloat(FORM.Montant_prete.value) || 0,
+          Taux_interet: parseFloat(FORM.Taux_interet.value) || 0,
+          Duree_mois: parseInt(FORM.Duree_mois.value, 10) || 0,
+          Statut_remboursement: FORM.Statut_remboursement.value,
+          Retard_jours: parseInt(FORM.Retard_jours.value, 10) || 0,
+          Date_octroi: FORM.Date_octroi.value
+        };
+        window.FINTRADE_STORAGE.add('credits', row);
+        FORM.reset();
+        document.getElementById('retard_jours').value = '0';
+        document.getElementById('date_octroi').value = new Date().toISOString().slice(0, 10);
+        render();
+        if (window.showToast) window.showToast('Crédit enregistré.', 'success');
+      });
+
+      BTN_EXPORT.addEventListener('click', function () {
+        const csv = window.FINTRADE_STORAGE.exportCSV('credits', COLS);
+        if (!csv || csv.split('\n').length <= 1) {
+          alert('Aucune donnée à exporter.');
+          return;
+        }
+        window.FINTRADE_STORAGE.downloadCSV('credits.csv', csv);
+        if (window.showToast) window.showToast('Fichier CSV téléchargé.', 'success');
+      });
+
+      function escapeHtml(s) {
+        if (s == null) return '';
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+      function formatNum(n) {
+        if (n == null || isNaN(n)) return '';
+        return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

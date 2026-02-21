@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FINTRADE SOLUTIONS — Dashboard BI</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">◈</span>
+        <h1>FINTRADE SOLUTIONS</h1>
+        <span class="tagline">Business Intelligence & Analytics</span>
+      </div>
+      <nav class="nav-tabs">
+        <button type="button" class="tab active" data-dashboard="executif">Vue exécutive</button>
+        <button type="button" class="tab" data-dashboard="commerce">Commercial</button>
+        <button type="button" class="tab" data-dashboard="finance">Financier</button>
+      </nav>
+      <div class="header-meta">
+        <a href="../admin/index.html" style="color: var(--text-muted); text-decoration: none; font-size: 0.9rem;">Gestion des données</a>
+        <span class="last-update"> — Dernière MAJ : --</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Dashboard Exécutif -->
+      <section id="dashboard-executif" class="dashboard active">
+        <div class="kpi-cards executif-cards">
+          <div class="kpi-card">
+            <span class="kpi-label">Chiffre d'affaires total</span>
+            <span class="kpi-value" id="exec-ca">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Transactions paiement</span>
+            <span class="kpi-value" id="exec-transactions">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Montant transactions</span>
+            <span class="kpi-value" id="exec-montant">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Crédits actifs</span>
+            <span class="kpi-value" id="exec-credits">--</span>
+          </div>
+        </div>
+        <div class="alertes-section">
+          <h3>Alertes</h3>
+          <ul id="exec-alertes" class="alertes-list"></ul>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container half">
+            <h3>CA mensuel (Commerce)</h3>
+            <canvas id="chart-exec-ca"></canvas>
+          </div>
+          <div class="chart-container half">
+            <h3>Synthèse Finance</h3>
+            <canvas id="chart-exec-finance"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard Commercial -->
+      <section id="dashboard-commerce" class="dashboard">
+        <div class="kpi-cards">
+          <div class="kpi-card">
+            <span class="kpi-label">CA total</span>
+            <span class="kpi-value" id="com-ca">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Marge brute</span>
+            <span class="kpi-value" id="com-marge">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Taux marge</span>
+            <span class="kpi-value" id="com-taux-marge">--</span>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container full">
+            <h3>Évolution du CA mensuel</h3>
+            <canvas id="chart-ca-evolution"></canvas>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container half">
+            <h3>CA par agence</h3>
+            <canvas id="chart-ca-agence"></canvas>
+          </div>
+          <div class="chart-container half">
+            <h3>CA par catégorie</h3>
+            <canvas id="chart-ca-categorie"></canvas>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container half">
+            <h3>CA par produit</h3>
+            <canvas id="chart-ca-produit"></canvas>
+          </div>
+          <div class="chart-container half">
+            <h3>Top 10 clients</h3>
+            <canvas id="chart-top-clients"></canvas>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container half">
+            <h3>Taux de croissance mensuel (%)</h3>
+            <canvas id="chart-croissance"></canvas>
+          </div>
+          <div class="chart-container half">
+            <h3>Rentabilité par produit</h3>
+            <canvas id="chart-rentabilite"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard Financier -->
+      <section id="dashboard-finance" class="dashboard">
+        <div class="kpi-cards">
+          <div class="kpi-card">
+            <span class="kpi-label">Taux de défaut</span>
+            <span class="kpi-value" id="fin-defaut">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Taux remboursement</span>
+            <span class="kpi-value" id="fin-remboursement">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Revenus intérêts</span>
+            <span class="kpi-value" id="fin-interets">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">PAR 30</span>
+            <span class="kpi-value" id="fin-par30">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Délai moyen paiement</span>
+            <span class="kpi-value" id="fin-delai">--</span>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container half">
+            <h3>Statuts crédits</h3>
+            <canvas id="chart-statuts-credit"></canvas>
+          </div>
+          <div class="chart-container half">
+            <h3>Portefeuille à risque (PAR 30)</h3>
+            <canvas id="chart-par30"></canvas>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container full">
+            <h3>Segmentation RFM (clients)</h3>
+            <canvas id="chart-rfm"></canvas>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-container half">
+            <h3>Prévisions CA (prochains mois)</h3>
+            <canvas id="chart-forecast"></canvas>
+          </div>
+          <div class="chart-container half">
+            <h3>Clients à risque (top)</h3>
+            <div id="table-clients-risque" class="table-wrapper"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>FINTRADE SOLUTIONS — Portfolio Data Analyst — Données simulées</span>
+    </footer>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

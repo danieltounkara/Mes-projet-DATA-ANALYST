@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paiements — FINTRADE SOLUTIONS</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="admin-header">
+      <div class="logo">
+        <div class="logo-icon">◈</div>
+        <div>
+          <h1>FINTRADE SOLUTIONS</h1>
+          <p class="subtitle">Gestion des données</p>
+        </div>
+      </div>
+      <nav class="admin-nav">
+        <a href="index.html">Toutes les tables</a>
+        <a href="clients.html">Clients</a>
+        <a href="ventes.html">Ventes</a>
+        <a href="paiements.html" class="active">Paiements</a>
+        <a href="credits.html">Crédits</a>
+        <a href="../dashboard/index.html" class="dash-link">Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">Table Paiements</h2>
+    <p class="page-desc">Ajoutez ou consultez les paiements : ID Transaction, Montant, Mode de paiement, Statut, Date.</p>
+
+    <div class="form-card">
+      <h2>Nouveau paiement</h2>
+      <form id="form-paiements" class="form-grid">
+        <div class="form-group">
+          <label for="id_transaction">ID Transaction</label>
+          <input type="text" id="id_transaction" name="ID_Transaction" placeholder="ex. TXN000001" required>
+        </div>
+        <div class="form-group">
+          <label for="montant">Montant (FCFA)</label>
+          <input type="number" id="montant" name="Montant" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="mode_paiement">Mode de paiement</label>
+          <select id="mode_paiement" name="Mode_paiement" required>
+            <option value="">— Choisir —</option>
+            <option value="Espèces">Espèces</option>
+            <option value="Virement">Virement</option>
+            <option value="Carte bancaire">Carte bancaire</option>
+            <option value="Chèque">Chèque</option>
+            <option value="Mobile money">Mobile money</option>
+            <option value="Crédit">Crédit</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="statut">Statut</label>
+          <select id="statut" name="Statut" required>
+            <option value="">— Choisir —</option>
+            <option value="Complété">Complété</option>
+            <option value="En attente">En attente</option>
+            <option value="Échoué">Échoué</option>
+            <option value="Remboursé">Remboursé</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="date">Date</label>
+          <input type="date" id="date" name="Date" required>
+        </div>
+        <div class="form-group full-width btn-row">
+          <button type="submit" class="btn btn-primary">Enregistrer le paiement</button>
+          <button type="button" id="btn-export-paiements" class="btn btn-success">Exporter en CSV</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="data-section">
+      <h3>Enregistrements enregistrés (<span id="count-paiements">0</span>)</h3>
+      <div class="data-table-wrap">
+        <table class="data-table" id="table-paiements">
+          <thead>
+            <tr>
+              <th>ID Transaction</th>
+              <th>Montant</th>
+              <th>Mode paiement</th>
+              <th>Statut</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-paiements"></tbody>
+        </table>
+      </div>
+      <div id="empty-paiements" class="empty-state" style="display:none;">
+        <p>Aucun paiement enregistré.</p>
+        <p>Utilisez le formulaire ci-dessus pour ajouter un paiement.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/forms.js"></script>
+  <script>
+    (function () {
+      const FORM = document.getElementById('form-paiements');
+      const TBODY = document.getElementById('tbody-paiements');
+      const EMPTY = document.getElementById('empty-paiements');
+      const COUNT = document.getElementById('count-paiements');
+      const BTN_EXPORT = document.getElementById('btn-export-paiements');
+      const COLS = ['ID_Transaction', 'Montant', 'Mode_paiement', 'Statut', 'Date'];
+
+      document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+
+      function render() {
+        const data = window.FINTRADE_STORAGE.get('paiements');
+        COUNT.textContent = data.length;
+        if (!data.length) {
+          TBODY.closest('.data-table-wrap').style.display = 'none';
+          EMPTY.style.display = 'block';
+          return;
+        }
+        EMPTY.style.display = 'none';
+        TBODY.closest('.data-table-wrap').style.display = '';
+        TBODY.innerHTML = data.map((row, i) => `
+          <tr>
+            <td>${escapeHtml(row.ID_Transaction)}</td>
+            <td>${formatNum(row.Montant)}</td>
+            <td>${escapeHtml(row.Mode_paiement)}</td>
+            <td>${escapeHtml(row.Statut)}</td>
+            <td>${escapeHtml(row.Date)}</td>
+            <td>
+              <div class="actions">
+                <button type="button" class="btn btn-danger btn-sm" data-index="${i}">Supprimer</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+        TBODY.querySelectorAll('[data-index]').forEach(btn => {
+          btn.addEventListener('click', function () {
+            if (confirm('Supprimer ce paiement ?')) {
+              window.FINTRADE_STORAGE.remove('paiements', parseInt(this.getAttribute('data-index'), 10));
+              render();
+              if (window.showToast) window.showToast('Paiement supprimé.', 'success');
+            }
+          });
+        });
+      }
+
+      FORM.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const row = {
+          ID_Transaction: FORM.ID_Transaction.value.trim(),
+          Montant: parseFloat(FORM.Montant.value) || 0,
+          Mode_paiement: FORM.Mode_paiement.value,
+          Statut: FORM.Statut.value,
+          Date: FORM.Date.value
+        };
+        window.FINTRADE_STORAGE.add('paiements', row);
+        FORM.reset();
+        document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+        render();
+        if (window.showToast) window.showToast('Paiement enregistré.', 'success');
+      });
+
+      BTN_EXPORT.addEventListener('click', function () {
+        const csv = window.FINTRADE_STORAGE.exportCSV('paiements', COLS);
+        if (!csv || csv.split('\n').length <= 1) {
+          alert('Aucune donnée à exporter.');
+          return;
+        }
+        window.FINTRADE_STORAGE.downloadCSV('paiements.csv', csv);
+        if (window.showToast) window.showToast('Fichier CSV téléchargé.', 'success');
+      });
+
+      function escapeHtml(s) {
+        if (s == null) return '';
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+      function formatNum(n) {
+        if (n == null || isNaN(n)) return '';
+        return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

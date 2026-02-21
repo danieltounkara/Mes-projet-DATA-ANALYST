@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clients — FINTRADE SOLUTIONS</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="admin-header">
+      <div class="logo">
+        <div class="logo-icon">◈</div>
+        <div>
+          <h1>FINTRADE SOLUTIONS</h1>
+          <p class="subtitle">Gestion des données</p>
+        </div>
+      </div>
+      <nav class="admin-nav">
+        <a href="index.html">Toutes les tables</a>
+        <a href="clients.html" class="active">Clients</a>
+        <a href="ventes.html">Ventes</a>
+        <a href="paiements.html">Paiements</a>
+        <a href="credits.html">Crédits</a>
+        <a href="../dashboard/index.html" class="dash-link">Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">Table Clients</h2>
+    <p class="page-desc">Ajoutez ou consultez les enregistrements de la table Clients (ID Client, Nom, Sexe, Ville, Segment, Score de crédit).</p>
+
+    <div class="form-card">
+      <h2>Nouveau client</h2>
+      <form id="form-clients" class="form-grid">
+        <div class="form-group">
+          <label for="id_client">ID Client</label>
+          <input type="text" id="id_client" name="ID_Client" placeholder="ex. CL00100" required>
+        </div>
+        <div class="form-group">
+          <label for="nom">Nom</label>
+          <input type="text" id="nom" name="Nom" placeholder="Prénom Nom" required>
+        </div>
+        <div class="form-group">
+          <label for="sexe">Sexe</label>
+          <select id="sexe" name="Sexe" required>
+            <option value="">— Choisir —</option>
+            <option value="M">M</option>
+            <option value="F">F</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="ville">Ville</label>
+          <input type="text" id="ville" name="Ville" placeholder="ex. Dakar" required>
+        </div>
+        <div class="form-group">
+          <label for="segment">Segment</label>
+          <select id="segment" name="Segment" required>
+            <option value="">— Choisir —</option>
+            <option value="Particulier">Particulier</option>
+            <option value="PME">PME</option>
+            <option value="Grande entreprise">Grande entreprise</option>
+            <option value="Revendeur">Revendeur</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="score_credit">Score de crédit</label>
+          <input type="number" id="score_credit" name="Score_credit" min="300" max="850" placeholder="300–850" required>
+        </div>
+        <div class="form-group full-width btn-row">
+          <button type="submit" class="btn btn-primary">Enregistrer le client</button>
+          <button type="button" id="btn-export-clients" class="btn btn-success">Exporter en CSV</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="data-section">
+      <h3>Enregistrements enregistrés (<span id="count-clients">0</span>)</h3>
+      <div class="data-table-wrap">
+        <table class="data-table" id="table-clients">
+          <thead>
+            <tr>
+              <th>ID Client</th>
+              <th>Nom</th>
+              <th>Sexe</th>
+              <th>Ville</th>
+              <th>Segment</th>
+              <th>Score crédit</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-clients"></tbody>
+        </table>
+      </div>
+      <div id="empty-clients" class="empty-state" style="display:none;">
+        <p>Aucun enregistrement pour l’instant.</p>
+        <p>Utilisez le formulaire ci-dessus pour ajouter un client.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/forms.js"></script>
+  <script>
+    (function () {
+      const FORM = document.getElementById('form-clients');
+      const TBODY = document.getElementById('tbody-clients');
+      const EMPTY = document.getElementById('empty-clients');
+      const COUNT = document.getElementById('count-clients');
+      const BTN_EXPORT = document.getElementById('btn-export-clients');
+      const COLS = ['ID_Client', 'Nom', 'Sexe', 'Ville', 'Segment', 'Score_credit'];
+
+      function render() {
+        const data = window.FINTRADE_STORAGE.get('clients');
+        COUNT.textContent = data.length;
+        if (!data.length) {
+          TBODY.closest('.data-table-wrap').style.display = 'none';
+          EMPTY.style.display = 'block';
+          return;
+        }
+        EMPTY.style.display = 'none';
+        TBODY.closest('.data-table-wrap').style.display = '';
+        TBODY.innerHTML = data.map((row, i) => `
+          <tr>
+            <td>${escapeHtml(row.ID_Client)}</td>
+            <td>${escapeHtml(row.Nom)}</td>
+            <td>${row.Sexe || ''}</td>
+            <td>${escapeHtml(row.Ville)}</td>
+            <td>${escapeHtml(row.Segment)}</td>
+            <td>${row.Score_credit ?? ''}</td>
+            <td>
+              <div class="actions">
+                <button type="button" class="btn btn-danger btn-sm" data-index="${i}">Supprimer</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+        TBODY.querySelectorAll('[data-index]').forEach(btn => {
+          btn.addEventListener('click', function () {
+            if (confirm('Supprimer cet enregistrement ?')) {
+              window.FINTRADE_STORAGE.remove('clients', parseInt(this.getAttribute('data-index'), 10));
+              render();
+              showToast('Enregistrement supprimé.', 'success');
+            }
+          });
+        });
+      }
+
+      FORM.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const row = {
+          ID_Client: FORM.ID_Client.value.trim(),
+          Nom: FORM.Nom.value.trim(),
+          Sexe: FORM.Sexe.value,
+          Ville: FORM.Ville.value.trim(),
+          Segment: FORM.Segment.value,
+          Score_credit: parseInt(FORM.Score_credit.value, 10) || null
+        };
+        window.FINTRADE_STORAGE.add('clients', row);
+        FORM.reset();
+        render();
+        if (window.showToast) window.showToast('Client enregistré.', 'success');
+      });
+
+      BTN_EXPORT.addEventListener('click', function () {
+        const csv = window.FINTRADE_STORAGE.exportCSV('clients', COLS);
+        if (!csv || csv === 'ID_Client,Nom,Sexe,Ville,Segment,Score_credit') {
+          alert('Aucune donnée à exporter.');
+          return;
+        }
+        window.FINTRADE_STORAGE.downloadCSV('clients.csv', csv);
+        if (window.showToast) window.showToast('Fichier CSV téléchargé.', 'success');
+      });
+
+      function escapeHtml(s) {
+        if (s == null) return '';
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

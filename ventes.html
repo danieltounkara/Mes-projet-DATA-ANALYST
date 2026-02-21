@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ventes — FINTRADE SOLUTIONS</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="admin-header">
+      <div class="logo">
+        <div class="logo-icon">◈</div>
+        <div>
+          <h1>FINTRADE SOLUTIONS</h1>
+          <p class="subtitle">Gestion des données</p>
+        </div>
+      </div>
+      <nav class="admin-nav">
+        <a href="index.html">Toutes les tables</a>
+        <a href="clients.html">Clients</a>
+        <a href="ventes.html" class="active">Ventes</a>
+        <a href="paiements.html">Paiements</a>
+        <a href="credits.html">Crédits</a>
+        <a href="../dashboard/index.html" class="dash-link">Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">Table Ventes</h2>
+    <p class="page-desc">Ajoutez ou consultez les ventes : Date, Produit, Catégorie, Quantité, Prix unitaire, Chiffre d'affaires, Agence.</p>
+
+    <div class="form-card">
+      <h2>Nouvelle vente</h2>
+      <form id="form-ventes" class="form-grid">
+        <div class="form-group">
+          <label for="date">Date</label>
+          <input type="date" id="date" name="Date" required>
+        </div>
+        <div class="form-group">
+          <label for="id_client">ID Client</label>
+          <input type="text" id="id_client" name="ID_Client" placeholder="ex. CL00001" required>
+        </div>
+        <div class="form-group">
+          <label for="produit">Produit</label>
+          <input type="text" id="produit" name="Produit" placeholder="ex. Ordinateurs" required>
+        </div>
+        <div class="form-group">
+          <label for="categorie">Catégorie</label>
+          <select id="categorie" name="Categorie" required>
+            <option value="">— Choisir —</option>
+            <option value="Équipement">Équipement</option>
+            <option value="Consommable">Consommable</option>
+            <option value="Services">Services</option>
+            <option value="Financement">Financement</option>
+            <option value="Microcrédit">Microcrédit</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="quantite">Quantité</label>
+          <input type="number" id="quantite" name="Quantite" min="1" step="1" value="1" required>
+        </div>
+        <div class="form-group">
+          <label for="prix_unitaire">Prix unitaire (FCFA)</label>
+          <input type="number" id="prix_unitaire" name="Prix_unitaire" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="chiffre_affaires">Chiffre d'affaires (FCFA)</label>
+          <input type="number" id="chiffre_affaires" name="Chiffre_affaires" min="0" step="0.01" placeholder="Calculé si vide" readonly>
+        </div>
+        <div class="form-group">
+          <label for="agence">Agence</label>
+          <select id="agence" name="Agence" required>
+            <option value="">— Choisir —</option>
+            <option value="Agence Dakar Centre">Agence Dakar Centre</option>
+            <option value="Agence Thiès">Agence Thiès</option>
+            <option value="Agence Saint-Louis">Agence Saint-Louis</option>
+            <option value="Agence Ziguinchor">Agence Ziguinchor</option>
+            <option value="Agence Kaolack">Agence Kaolack</option>
+            <option value="Agence Mbour">Agence Mbour</option>
+          </select>
+        </div>
+        <div class="form-group full-width btn-row">
+          <button type="submit" class="btn btn-primary">Enregistrer la vente</button>
+          <button type="button" id="btn-export-ventes" class="btn btn-success">Exporter en CSV</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="data-section">
+      <h3>Enregistrements enregistrés (<span id="count-ventes">0</span>)</h3>
+      <div class="data-table-wrap">
+        <table class="data-table" id="table-ventes">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>ID Client</th>
+              <th>Produit</th>
+              <th>Catégorie</th>
+              <th>Qté</th>
+              <th>Prix unit.</th>
+              <th>CA</th>
+              <th>Agence</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-ventes"></tbody>
+        </table>
+      </div>
+      <div id="empty-ventes" class="empty-state" style="display:none;">
+        <p>Aucune vente enregistrée.</p>
+        <p>Utilisez le formulaire ci-dessus pour ajouter une vente.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/forms.js"></script>
+  <script>
+    (function () {
+      const FORM = document.getElementById('form-ventes');
+      const TBODY = document.getElementById('tbody-ventes');
+      const EMPTY = document.getElementById('empty-ventes');
+      const COUNT = document.getElementById('count-ventes');
+      const BTN_EXPORT = document.getElementById('btn-export-ventes');
+      const COLS = ['Date', 'ID_Client', 'Produit', 'Categorie', 'Quantite', 'Prix_unitaire', 'Chiffre_affaires', 'Agence'];
+
+      document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+
+      function updateCA() {
+        const q = parseFloat(FORM.Quantite.value) || 0;
+        const p = parseFloat(FORM.Prix_unitaire.value) || 0;
+        FORM.Chiffre_affaires.value = (q * p).toFixed(2);
+      }
+      FORM.Quantite.addEventListener('input', updateCA);
+      FORM.Prix_unitaire.addEventListener('input', updateCA);
+
+      function render() {
+        const data = window.FINTRADE_STORAGE.get('ventes');
+        COUNT.textContent = data.length;
+        if (!data.length) {
+          TBODY.closest('.data-table-wrap').style.display = 'none';
+          EMPTY.style.display = 'block';
+          return;
+        }
+        EMPTY.style.display = 'none';
+        TBODY.closest('.data-table-wrap').style.display = '';
+        TBODY.innerHTML = data.map((row, i) => `
+          <tr>
+            <td>${escapeHtml(row.Date)}</td>
+            <td>${escapeHtml(row.ID_Client)}</td>
+            <td>${escapeHtml(row.Produit)}</td>
+            <td>${escapeHtml(row.Categorie)}</td>
+            <td>${row.Quantite ?? ''}</td>
+            <td>${formatNum(row.Prix_unitaire)}</td>
+            <td>${formatNum(row.Chiffre_affaires)}</td>
+            <td>${escapeHtml(row.Agence)}</td>
+            <td>
+              <div class="actions">
+                <button type="button" class="btn btn-danger btn-sm" data-index="${i}">Supprimer</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+        TBODY.querySelectorAll('[data-index]').forEach(btn => {
+          btn.addEventListener('click', function () {
+            if (confirm('Supprimer cette vente ?')) {
+              window.FINTRADE_STORAGE.remove('ventes', parseInt(this.getAttribute('data-index'), 10));
+              render();
+              if (window.showToast) window.showToast('Vente supprimée.', 'success');
+            }
+          });
+        });
+      }
+
+      FORM.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const q = parseFloat(FORM.Quantite.value) || 0;
+        const p = parseFloat(FORM.Prix_unitaire.value) || 0;
+        const ca = (q * p).toFixed(2);
+        const row = {
+          Date: FORM.Date.value,
+          ID_Client: FORM.ID_Client.value.trim(),
+          Produit: FORM.Produit.value.trim(),
+          Categorie: FORM.Categorie.value,
+          Quantite: parseInt(FORM.Quantite.value, 10) || 0,
+          Prix_unitaire: p,
+          Chiffre_affaires: parseFloat(ca),
+          Agence: FORM.Agence.value
+        };
+        window.FINTRADE_STORAGE.add('ventes', row);
+        FORM.reset();
+        document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+        render();
+        if (window.showToast) window.showToast('Vente enregistrée.', 'success');
+      });
+
+      BTN_EXPORT.addEventListener('click', function () {
+        const csv = window.FINTRADE_STORAGE.exportCSV('ventes', COLS);
+        if (!csv || csv.split('\n').length <= 1) {
+          alert('Aucune donnée à exporter.');
+          return;
+        }
+        window.FINTRADE_STORAGE.downloadCSV('ventes.csv', csv);
+        if (window.showToast) window.showToast('Fichier CSV téléchargé.', 'success');
+      });
+
+      function escapeHtml(s) {
+        if (s == null) return '';
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+      function formatNum(n) {
+        if (n == null || isNaN(n)) return '';
+        return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
